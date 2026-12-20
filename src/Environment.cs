@@ -19,7 +19,7 @@ public sealed partial class Scene
     }
     static int Wrap(int n, int size) => (n % size + size) % size;
     static int Slot(int x, int z) => Wrap(x, Side) + Side * Wrap(z, Side);
-    bool Ready(int x, int z) => terrain.GetChunkAtCell(x, z) is { State: >= TerrainChunkState.InvalidVertices1 };
+    bool Ready(int x, int z) => terrain.GetChunkAtCell(x, z) is { State: >= TerrainChunkState.InvalidLight };
     Block BlockAt(int x, int y, int z) => BlocksManager.Blocks[terrain.GetCellContents(x,y,z)];
     static readonly int[] DX = [0, 1, 0, -1, 1, 1, -1, -1];
     static readonly int[] DZ = [-1, 0, 1, 0, -1, 1, 1, -1];

@@ -7,7 +7,7 @@ public sealed partial class Scene
 {
     void DrawAir(Camera cam,View v,float time)
     {
-        v.Air=v.Embers=v.Fireflies=v.Fog=v.Leaves=v.RainBits=v.Dust=0;
+        v.Fronts=v.Air=v.Embers=v.Fireflies=v.Fog=v.Leaves=v.RainBits=v.Dust=0;
         Vector3 right=cam.ViewRight,up=cam.ViewUp;
         float light=.22f+.78f*v.Light;
         float twilight=Sat(1.4f-1.8f*v.Light);
@@ -95,6 +95,8 @@ public sealed partial class Scene
                     Sprite(soft,Tile.Haze,pos,right*.025f,new Vector3(.084f,.43f,0),Ink(191,220,251,aRain*.48f,light));
             }
             else continue;
+            if(c.Canopy==0 && (c.Surface==0 || shaft.Type!=PrecipitationType.Snow))
+                Front(cam,v,p,flow,seed,f,aRain*light,shaft.Intensity<=0,shaft.Type==PrecipitationType.Snow);
             v.RainBits++;
         }
         v.Air=v.Fireflies+v.Leaves+v.Fog+v.Dust+v.Embers+v.RainBits;

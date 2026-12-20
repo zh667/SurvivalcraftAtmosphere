@@ -37,13 +37,15 @@ foreach($folder in $ProbeFolders) {
         day='rays water beds shore lava falls float leaves embers dust'
         rawNight='fireflies'
         night='post fireflies mist'
-        shadow='shadow'
+        underwater='submerged'
+        skyOnly='water'
+        shadow='shadow mirror'
         unshadowed=''
         lantern='lamps blue'
-        rain='weather mist'
+        rain='fronts weather mist'
         sunset='leaves mist'
-        snow='weather'
-        sand='weather'
+        snow='fronts weather'
+        sand='fronts weather'
         dam=''
         without=''
     }
@@ -55,6 +57,7 @@ foreach($folder in $ProbeFolders) {
         }
         $shot=Get-Item -LiteralPath "$folder/ScreenCapture/$key.png"
         Assert-Check ($shot.Length -gt 1024) "Empty $key image"
+        if($key -eq 'skyOnly'){Assert-Check ($line -match '\bmirror=0\b') 'Reflection pass did not stop'}
         if($key -eq 'unshadowed'){Assert-Check ($line -match '\bshadow=0\b') 'Shadow pass did not stop'}
         if($key -eq 'lantern'){Assert-Check ($line -match '\blamps=[3-6]\b') 'Colored light missing'}
         if($key -eq 'dam'){Assert-Check ($line -match '\bfalls=0\b') 'Waterfall persisted after dam'}

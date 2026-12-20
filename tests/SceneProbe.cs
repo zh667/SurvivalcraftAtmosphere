@@ -131,6 +131,7 @@ public sealed class Probe : ModLoader
         Check("basin");
         for(int j=0;j<35;j++) yield return 0;
         Check("basinLater");
+
         fixedCam.SetupPerspectiveCamera(new Vector3(x-2,y+2.08f,z+10.7f),
             Vector3.Normalize(new Vector3(-6,-.82f,-2)),Vector3.UnitY);
         for(int j=0;j<31;j++) yield return 0;
@@ -146,6 +147,10 @@ public sealed class Probe : ModLoader
         scene.Shadows=true;
         for(int j=0;j<38;j++) yield return 0;
         Check("shadow");
+        scene.Reflections=false;
+        for(int j=0;j<18;j++) yield return 0;
+        Check("skyOnly");
+        scene.Reflections=true;
         scene.Shadows=false;
         for(int j=0;j<18;j++) yield return 0;
         Check("unshadowed");
@@ -219,6 +224,20 @@ public sealed class Probe : ModLoader
             Check(cold?"snow":"sand");
             if(scene.Counts.Contains("weather=0 ")) throw new Exception("Missing weather particles");
         }
+        game.WorldSettings.AreWeatherEffectsEnabled=false;
+        weather.PrecipitationIntensity=0;
+        for(int a=-8;a<=8;a++)
+        for(int b=-10;b<=7;b++)
+        {
+            int depth=5+(int)(MathF.Cos(a*.74f)+MathF.Sin(b));
+            for(int h=y+3;h>y;h--) Set(a,h-y,b,0);
+            for(int h=0;h<depth;h++) Set(a,-h,b,water,h==0?top:0);
+            Set(a,-depth,b,SandBlock.Index);
+        }
+        fixedCam.SetupPerspectiveCamera(new Vector3(x+.45f,y-1.0f,z+4.8f),
+            Vector3.Normalize(new Vector3(.12f,-.23f,-1)),Vector3.UnitY);
+        for(int j=0;j<115;j++) yield return 0;
+        Check("underwater");
         if(scene.Error!=null) throw new Exception(scene.Error);
         GameManager.DisposeProject();
         if(AtmosphereMod.Current!=null) throw new Exception("world lifecycle leak");

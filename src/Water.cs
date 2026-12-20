@@ -39,6 +39,9 @@ public sealed partial class Scene
             if(body==SurfaceFragment)
             {
                 BindLighting(shader);
+                shader.GetParameter("mirrorTex").SetValue(reflection??atlas);
+                shader.GetParameter("mirrorState").SetValue(SamplerState.LinearClamp);
+                shader.GetParameter("mirrorHeight").SetValue(plane);
                 int temp=terrain.GetSeasonalTemperature(v.X,v.Z);
                 shader.GetParameter("u_up").SetValue(new Vector3(sky.CalculateSkyColor(Vector3.UnitY,temp)));
                 shader.GetParameter("u_east").SetValue(new Vector3(sky.CalculateSkyColor(Vector3.UnitX,temp)));

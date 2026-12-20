@@ -46,6 +46,10 @@ public sealed partial class Scene
 
     const string SurfaceFragment=LightingFunctions+"""
 
+        // <Sampler Name='mirrorState' Texture='mirrorTex' />
+        uniform sampler2D mirrorTex;
+        uniform float mirrorHeight;
+        uniform mat4 u_vp;
         uniform vec3 u_up,u_east,u_west,u_sun;
         uniform vec2 u_climate;
         float side(float flags,float mask){return mod(floor(flags/mask),2.0);}
@@ -70,11 +74,20 @@ public sealed partial class Scene
             vec3 pool=mix(vec3(.065,.62,.59),vec3(.012,.19,.34),smoothstep(0.,.84,depth));
             pool*=mix(.13,1.,day)*(.47+.53*data.g)*(.83+.15*a+.08*b);
             vec3 color=mix(pool,sky,(.15+.78*grazing)*clarity);
+            float mirrorWeight=0.;
+            if(abs(p.y-mirrorHeight)<.14){
+                vec4 clip=u_vp*vec4(p,1.);
+                vec2 coord=clip.xy/clip.w*vec2(.5,-.5)+.5+n.xz*vec2(.07,.15);
+                vec4 reflected=texture2D(mirrorTex,coord);
+                float border=min(min(coord.x,1.-coord.x),min(coord.y,1.-coord.y));
+                mirrorWeight=reflected.a*(.28+.62*sqrt(grazing))*smoothstep(0.,.06,border);
+                color=mix(color,reflected.rgb*vec3(.82,.95,1.),mirrorWeight);
+            }
             float facing=dot(r,u_sun);
             float shine=pow(max(0.,facing),220.)+.19*pow(max(0.,facing),16.);
             float glitter=smoothstep(.76,.96,.43*b+.57*c+.07*swell);
             color+=vec3(1.,.94,.75)*clarity*day*(shine*1.55+glitter*.52);
-            float alpha=.44+.32*grazing+.14*depth+.12*glitter;
+            float alpha=.44+.32*grazing+.14*depth+.12*glitter+.22*mirrorWeight;
             float bank=floor(data.b*255.+.5);
             if(bank>.5){
                 vec4 ds=vec4(uv.y,1.-uv.x,1.-uv.y,uv.x)+1.-

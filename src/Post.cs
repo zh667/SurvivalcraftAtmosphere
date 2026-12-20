@@ -91,6 +91,7 @@ public sealed partial class Scene
             composite.GetParameter("radiance").SetValue(bloomY);
             composite.GetParameter("haloSampler").SetValue(SamplerState.LinearClamp);
             float warmth=sky.CalculateDawnGlowIntensity(day.TimeOfDay)+sky.CalculateDuskGlowIntensity(day.TimeOfDay);
+            composite.GetParameter("immersion").SetValue(new Vector2(Math.Max(0,sky.ViewUnderWaterDepth),(float)(clock.GameTime%36000)));
             composite.GetParameter("light").SetValue(new Vector3(sky.SkyLightIntensity,warmth,weather.PrecipitationIntensity));
             Quad(composite);
             graded++;
@@ -148,8 +149,12 @@ public sealed partial class Scene
         // <Sampler Name='haloSampler' Texture='radiance' />
         uniform sampler2D radiance;
         uniform vec3 light;
+        uniform vec2 immersion;
         void main(){
-            vec3 raw=texture2D(picture,uv).rgb;
+            float underwater=smoothstep(.01,.42,immersion.x);
+            vec2 warp=vec2(sin(uv.y*32.+immersion.y*2.),cos(uv.x*23.-immersion.y*1.4));
+            vec3 raw=texture2D(picture,uv+warp*.0017*underwater).rgb;
+            raw=mix(raw,raw*vec3(.47,1.,1.16)+vec3(.006,.056,.071)*light.x,underwater);
             vec3 halo=texture2D(radiance,uv).rgb;
             float luma=dot(raw,vec3(.25,.64,.11));
             vec3 c=mix(vec3(luma),raw,1.06-.16*light.z);
