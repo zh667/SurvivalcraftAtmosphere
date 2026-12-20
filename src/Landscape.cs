@@ -106,6 +106,8 @@ public sealed partial class Scene
             float skyFog=1.-smoothstep(fd.x,max(fd.x+.01,fd.y),p.y+.5*(u_viewPosition.y-p.y));
             float d=length(offset*vec3(1.,u_fogYMultiplier,1.));
             fog=clamp(max(0.,(d-u_hazeStartDensity.x)*u_hazeStartDensity.y)+skyFog*fd.z*d,0.,1.);
+            float haze=(.0028+.011*u_climate.w)*max(0.,d-12.);
+            fog=1.-(1.-fog)*exp(-haze*(.74+.26*u_climate.z));
             color.rgb*=1.-u_climate.w*.035;
             gl_Position=u_viewProjectionMatrix*vec4(p-vec3(u_origin.x,0.,u_origin.y),1.);
             OPENGL_POSITION_FIX

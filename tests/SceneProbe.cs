@@ -138,6 +138,10 @@ public sealed class Probe : ModLoader
         double stop=Time.RealTime+.8;
         while(Time.RealTime<stop) yield return 0;
         Check("windLater");
+        fixedCam.SetupPerspectiveCamera(new Vector3(x+1,y+10,z+8),
+            Vector3.Normalize(new Vector3(-1,.43f,-.22f)),Vector3.UnitY);
+        for(int j=0;j<25;j++) yield return 0;
+        Check("clouds");
         fixedCam.SetupPerspectiveCamera(eye,Vector3.Normalize(new Vector3(x,y+1.5f,z-2)-eye),Vector3.UnitY);
         scene.Shadows=true;
         for(int j=0;j<38;j++) yield return 0;

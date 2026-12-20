@@ -29,11 +29,12 @@ foreach($folder in $ProbeFolders) {
     $name="SurvivalcraftAtmosphere-$v.scmod"
     Assert-Check ((Get-FileHash -LiteralPath "$root/dist/$name").Hash -eq (Get-FileHash -LiteralPath "$folder/Mods/$name").Hash) "Probe did not test this exact archive $v"
     $checks=@{
+        clouds='clouds'
         wind='blades terrain'
         windLater='blades terrain'
         basin='water deep beds'
         basinLater='water deep beds'
-        day='water beds shore lava falls float leaves embers dust'
+        day='rays water beds shore lava falls float leaves embers dust'
         night='fireflies mist'
         shadow='shadow'
         rain='weather mist'
