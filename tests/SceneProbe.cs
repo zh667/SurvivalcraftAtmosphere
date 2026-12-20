@@ -111,6 +111,21 @@ public sealed class Probe : ModLoader
         for(int j=0;j<4;j++) yield return 0;
         Check("without");
         scene.Enabled=true;
+        // A shallow shelf and a central basin distinguish bed illumination from surface tint.
+        for(int i=-3;i<=3;i++)
+        for(int j=-3;j<=3;j++)
+        {
+            int depth=Math.Max(1,6-Math.Max(Math.Abs(i),Math.Abs(j))*2);
+            for(int h=1;h<depth;h++) Set(i,-h,j,water);
+            Set(i,-depth,j,SandBlock.Index);
+        }
+        fixedCam.SetupPerspectiveCamera(new Vector3(x+1.3f,y+6.4f,z+3.9f),
+            Vector3.Normalize(new Vector3(-1.1f,-6.5f,-3.9f)),Vector3.UnitY);
+        for(int j=0;j<39;j++) yield return 0;
+        Check("basin");
+        for(int j=0;j<35;j++) yield return 0;
+        Check("basinLater");
+        fixedCam.SetupPerspectiveCamera(eye,Vector3.Normalize(new Vector3(x,y+1.5f,z-2)-eye),Vector3.UnitY);
         scene.Shadows=true;
         for(int j=0;j<38;j++) yield return 0;
         Check("shadow");

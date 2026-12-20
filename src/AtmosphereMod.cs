@@ -76,6 +76,7 @@ public sealed partial class Scene : IDrawable, IDisposable
 
     void Reset()
     {
+        ResetWater();
         atlas?.Dispose();
         atlas = null;
         render = null;
@@ -116,7 +117,7 @@ public sealed partial class Scene : IDrawable, IDisposable
         public readonly Column[] Area = new Column[Side * Side];
         public int Cursor, Frame = -1, X, Z, Y;
         public float Wet, Forest, Dry, Exposure, Rain, Light, Night, Haze, Wind;
-        public int Edges, Falls, Air, Floating, ShadowPixels, Embers, Fireflies, Leaves, Fog, Lava, RainBits, Dust;
+        public int Water, Beds, Deep, Edges, Falls, Air, Floating, ShadowPixels, Embers, Fireflies, Leaves, Fog, Lava, RainBits, Dust;
         public int ShadowCursor;
         public readonly Shade[] Map = new Shade[ShadowSide * ShadowSide];
     }
@@ -145,7 +146,7 @@ public sealed partial class Scene : IDrawable, IDisposable
                 return;
             }
             if (sky.ViewUnderWaterDepth > 0 || sky.ViewUnderMagmaDepth > 0) return;
-            if (drawOrder == 2 && !Shadows) { v.ShadowPixels = 0; return; }
+            if (drawOrder == 2 && !Shadows) v.ShadowPixels = 0;
             var depth = Display.DepthStencilState;
             var blend = Display.BlendState;
             var raster = Display.RasterizerState;
@@ -153,13 +154,17 @@ public sealed partial class Scene : IDrawable, IDisposable
             {
                 if (render == null) InitRendering();
                 float t = (float)(clock.GameTime % 36000);
-                if (drawOrder == 2) DrawShadows(camera, v);
+                if (drawOrder == 2)
+                {
+                    if(Shadows) DrawShadows(camera,v);
+                    DrawBeds(camera,v,t);
+                }
                 else if (drawOrder == 101) DrawWater(camera, v, t);
                 else
                 {
                     DrawAir(camera, v, t);
                     if (Counts == null || Time.FrameIndex % 15 == 0)
-                        Counts = $"shore={v.Edges} lava={v.Lava} falls={v.Falls} float={v.Floating} air={v.Air} fireflies={v.Fireflies} leaves={v.Leaves} mist={v.Fog} embers={v.Embers} weather={v.RainBits} dust={v.Dust} shadow={v.ShadowPixels}";
+                        Counts = $"water={v.Water} beds={v.Beds} deep={v.Deep} shore={v.Edges} lava={v.Lava} falls={v.Falls} float={v.Floating} air={v.Air} fireflies={v.Fireflies} leaves={v.Leaves} mist={v.Fog} embers={v.Embers} weather={v.RainBits} dust={v.Dust} shadow={v.ShadowPixels}";
                 }
                 render.Flush(camera.ViewProjectionMatrix);
                 DrawCalls++;

@@ -8,7 +8,7 @@ public sealed partial class Scene
     const int Radius = 20, Side = 2 * Radius + 1;
     struct Column
     {
-        public int X, Z, Surface, Floor, Canopy, Fire, Fall;
+        public int X, Z, Surface, Floor, Canopy, Fire, Fall, Depth, Bed;
         public float A, B, C, D, Seed;
         public int Bank;
         public bool Valid, Hot, Flower;
@@ -130,7 +130,12 @@ public sealed partial class Scene
         c.B=FluidBlock.CalculateFluidVertexHeight(mid,rim[0],rim[1],rim[4]);
         c.C=FluidBlock.CalculateFluidVertexHeight(mid,rim[1],rim[2],rim[5]);
         c.D=FluidBlock.CalculateFluidVertexHeight(mid,rim[2],rim[3],rim[6]);
-        if(c.Hot || y<3 || BlockAt(x,y-1,z) is not WaterBlock) return;
+        if(c.Hot) return;
+        c.Depth=1;
+        while(c.Depth<12 && y-c.Depth>0 && BlockAt(x,y-c.Depth,z) is WaterBlock) c.Depth++;
+        if(c.Depth<=7 && y>c.Depth && BlockAt(x,y-c.Depth,z) is CubeBlock bed && !bed.IsTransparent)
+            c.Bed=y-c.Depth;
+        if(y<3 || c.Depth<2) return;
         // Stop at the first exposed outlet beside a vertical water column.
         for(int h=y-1;h>=Math.Max(1,y-16);h--)
         {

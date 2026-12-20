@@ -84,7 +84,7 @@ public sealed partial class Scene
 
     void DrawWater(Camera cam,View v,float t)
     {
-        v.Edges=v.Falls=v.Floating=v.Lava=0;
+        v.Water=v.Deep=v.Edges=v.Falls=v.Floating=v.Lava=0;
         foreach(ref readonly var c in v.Area.AsSpan())
         {
             if(!c.Valid || c.Surface==0 || !Ready(c.X,c.Z)) continue;
@@ -97,16 +97,17 @@ public sealed partial class Scene
                 for(int side=0;side<4;side++)
                 {
                     if ((c.Bank & (1<<side))==0) continue;
-                    if(c.Hot) v.Lava++; else v.Edges++;
+                    if(!c.Hot){ v.Edges++; continue; }
+                    v.Lava++;
                     for(int seg=0;seg<5;seg++)
                     {
                         float a=seg*.2f,b=a+.2f;
                         float distance=(side%2==0 ? c.X:c.Z)+a;
-                        float wave=.5f+.5f*MathF.Sin(distance*1.9f+c.X*.12f+c.Z*.16f-t*(c.Hot?.8f:2.4f));
+                        float wave=.5f+.5f*MathF.Sin(distance*1.9f+c.X*.12f+c.Z*.16f-t*.8f);
                         float jitter=Seed(c.X*5+seg,c.Z,side);
                         float width=(1+(int)(wave*3+jitter))* .05f;
-                        var outer=c.Hot?Ink(255,109,18,.87f*visible):Ink(139,211,224,.45f*visible,brightness);
-                        var core=c.Hot?Ink(255,226,111,.93f*visible):Ink(232,251,250,.8f*visible,brightness);
+                        var outer=Ink(255,109,18,.87f*visible);
+                        var core=Ink(255,226,111,.93f*visible);
                         flat.QueueQuad(OnSide(c,side,a,0),OnSide(c,side,b,0),OnSide(c,side,b,width),OnSide(c,side,a,width),outer);
                         float w=width*(.35f+jitter*.32f);
                         flat.QueueQuad(OnSide(c,side,a,0),OnSide(c,side,b,0),OnSide(c,side,b,w),OnSide(c,side,a,w),core);
@@ -117,17 +118,18 @@ public sealed partial class Scene
                         }
                     }
                 }
-                for(int corner=0;corner<4;corner++)
+                if(c.Hot) for(int corner=0;corner<4;corner++)
                 {
                     if((c.Bank & (16<<corner))==0 || (c.Bank & ((1<<corner)|(1<<((corner+1)%4))))!=0) continue;
                     float x=corner<2?1:0,z=corner is 1 or 2?1:0;
                     float w=.115f+.045f*MathF.Sin(t*2+c.Seed*6);
                     float u=x==1?1-w:w, l=z==1?1-w:w;
                     flat.QueueQuad(c.At(x,z),c.At(u,z),c.At(u,l),c.At(x,l),
-                        c.Hot?Ink(255,183,63,visible*.8f):Ink(219,243,250,visible*.7f,brightness));
+                        Ink(255,183,63,visible*.8f));
                 }
             }
             if(c.Hot) continue;
+            if(c.Fall==0) QueueWater(v,c);
             if(c.Fall>=2) Cascade(cam,v,c,t,visible,brightness);
             if(c.Seed<.17f && NearTree(v,c.X,c.Z))
             {
@@ -147,6 +149,8 @@ public sealed partial class Scene
                     Ink(191,223,239,visible*(1-age)*.58f,brightness));
             }
         }
+        FlushWater(cam,v,t,sheets,ref surfaceShader,SurfaceFragment);
+        FlushWater(cam,v,t,ribbons,ref ribbonShader,RibbonFragment);
     }
 
     static bool NearTree(View v,int x,int z)
@@ -174,18 +178,7 @@ public sealed partial class Scene
             var foot=new Vector3(c.X+.5f,y,c.Z+.5f)+outward*.523f;
             v.Falls++;
             float strength=Sat(c.Fall/5f);
-            for(int j=0;j<6;j++)
-            {
-                float q=Frac(c.Seed*17+j*.613f+t*(.8f+strength*.24f));
-                var spray=foot+outward*(.08f+q*.76f)+along*(Seed(x,z,j)-.5f)*.95f;
-                float size=.18f+.37f*q;
-                Sprite(soft,Tile.Foam,spray,along*size,outward*size,Ink(204,238,248,fade*(1-q)*.9f,light));
-                spray.Y+=q*(1-q)*(1.4f+strength);
-                Sprite(soft,Tile.Smoke,spray,cam.ViewRight*size,cam.ViewUp*size,Ink(230,246,255,fade*(1-q)*.65f,light));
-                float h=(c.Surface+.8f-y);
-                var run=foot+along*(j-2.5f)*.155f+Vector3.UnitY*(h*(1-q));
-                Sprite(soft,Tile.Haze,run,along*.16f,Vector3.UnitY*(.23f+h*.18f),Ink(228,248,255,.7f*fade,light));
-            }
+            Whitewater(cam,c,foot,along,outward,i,strength,fade,light,t);
         }
     }
 }

@@ -34,7 +34,7 @@ foreach ($version in $Versions) {
         $info.PackageName='local.AtmosphereSceneProbe'
         $info.Description='Only for disposable test worlds'
         $info.LoadOrder=1100
-        $info.Dependencies=@{'zh667.SurvivalcraftAtmosphere'='0.1.0'}
+        $info.Dependencies=@{'zh667.SurvivalcraftAtmosphere'=$info.Version}
         [IO.Directory]::CreateDirectory("$root/.local/test-packages") | Out-Null
         Write-ModArchive "$root/.local/test-packages/SceneProbe-$version.scmod" "$root/tests/$base/SceneProbe.dll" $info
     }
