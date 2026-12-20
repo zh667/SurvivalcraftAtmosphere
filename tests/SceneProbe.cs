@@ -131,6 +131,41 @@ public sealed class Probe : ModLoader
         for(int h=1;h<=4;h++) Set(i,h,-4,0);
         for(int j=0;j<50;j++) yield return 0;
         Check("dam");
+
+        // Force the two climate branches in the disposable world only.
+        game.WorldSettings.AreWeatherEffectsEnabled=true;
+        foreach(bool cold in new[]{true,false})
+        {
+            int cx=Terrain.ToCell(eye.X),cz=Terrain.ToCell(eye.Z);
+            for(int a=cx-21;a<=cx+21;a++)
+            for(int b=cz-21;b<=cz+21;b++)
+            {
+                ground.Terrain.SetTemperature(a,b,cold?0:15);
+                ground.Terrain.SetHumidity(a,b,cold?15:0);
+            }
+            if(!cold)
+            {
+                // Remove the water next to the camera. A dry climate alone can still be a wet shore.
+                for(int a=cx-20;a<=cx+20;a++)
+                for(int b=cz-20;b<=cz+20;b++)
+                {
+                    int dune=(int)(1.4f+MathF.Sin((a-cx)*.42f+(b-cz)*.37f));
+                    int height=y+(Math.Abs(b-cz)>6?dune:0);
+                    int upper=Math.Min(y+10,ground.Terrain.GetTopHeight(a,b));
+                    for(int h=upper;h>height;h--) Set(a-x,h-y,b-z,0);
+                    for(int h=y;h<=height;h++) Set(a-x,h-y,b-z,SandBlock.Index);
+                }
+            }
+            weather.ManualPrecipitationStart();
+            double end=Time.RealTime+2.0;
+            do {weather.PrecipitationIntensity=1;yield return 0;} while(Time.RealTime<end);
+            var shaft=weather.GetPrecipitationShaftInfo(cx,cz);
+            Note($"climate {ground.Terrain.GetSeasonalTemperature(cx,cz)} {ground.Terrain.GetSeasonalHumidity(cx,cz)} {shaft.Type} {shaft.Intensity}");
+            if(cold ? shaft.Type!=PrecipitationType.Snow || shaft.Intensity<=0 : shaft.Intensity>0)
+                throw new Exception("Climate setup failed");
+            Check(cold?"snow":"sand");
+            if(scene.Counts.Contains("weather=0 ")) throw new Exception("Missing weather particles");
+        }
         if(scene.Error!=null) throw new Exception(scene.Error);
         GameManager.DisposeProject();
         if(AtmosphereMod.Current!=null) throw new Exception("world lifecycle leak");

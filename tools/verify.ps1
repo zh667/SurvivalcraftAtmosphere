@@ -34,6 +34,8 @@ foreach($folder in $ProbeFolders) {
         shadow='shadow'
         rain='weather mist'
         sunset='leaves mist'
+        snow='weather'
+        sand='weather'
         dam=''
         without=''
     }
