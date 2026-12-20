@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <Version>0.1.0</Version>
+    <Deterministic>true</Deterministic>
+    <ApiVersion Condition="'$(ApiVersion)' == ''">1.9.3.1</ApiVersion>
+    <GameDir Condition="'$(GameDir)' == ''">D:\下载\[Windows]SurvivalcraftAPI_$(ApiVersion)</GameDir>
+    <BaseIntermediateOutputPath>obj/$(ApiVersion)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/$(ApiVersion)/</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Engine;EntitySystem;Survivalcraft;SixLabors.ImageSharp">
+      <HintPath>$(GameDir)\%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

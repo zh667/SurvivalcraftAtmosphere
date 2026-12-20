@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>SurvivalcraftAtmosphere</AssemblyName>
+    <RootNamespace>Atmosphere</RootNamespace>
+  </PropertyGroup>
+</Project>
