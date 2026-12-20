@@ -156,6 +156,10 @@ public sealed class Probe : ModLoader
         game.WorldSettings.TimeOfDayMode=TimeOfDayMode.Night;
         for(int j=0;j<37;j++) yield return 0;
         Check("night");
+        scene.Post=false;
+        for(int j=0;j<19;j++) yield return 0;
+        Check("rawNight");
+        scene.Post=true;
         int lamp=LightbulbBlock.SetLightIntensity(LightbulbBlock.SetColor(4,11),15);
         Set(-3,0,5,GraniteBlock.Index);
         Set(-3,1,5,LightbulbBlock.Index,lamp);

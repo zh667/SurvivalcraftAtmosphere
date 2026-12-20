@@ -239,6 +239,8 @@ public sealed partial class Scene
                 vec3 delta=lamps[i].xyz-p;
                 float attenuation=max(0.,1.-length(delta)/lamps[i].w);
                 base+=(pigment+.14)*tones[i].rgb*tones[i].w*attenuation*attenuation*.95;
+                float emissive=1.-smoothstep(.37,.81,length(delta));
+                base+=emissive*tones[i].rgb*(.28+.52*pigment);
             }
             return base;
         }

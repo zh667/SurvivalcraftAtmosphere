@@ -45,7 +45,7 @@ public sealed partial class Scene : IDrawable, IDisposable
     readonly Dictionary<GameWidget, View> views = new();
     int lastKeys = -1;
     int failedStage;
-    public int[] DrawOrders { get; } = [-110, -1, 1, 2, 6, 101, 301];
+    public int[] DrawOrders { get; } = [-110, -1, 1, 2, 6, 101, 301, 1000];
     public bool Enabled { get; set; } = true;
     public bool Shadows { get; set; }=true;
     public string Error { get; private set; }
@@ -78,6 +78,7 @@ public sealed partial class Scene : IDrawable, IDisposable
     {
         skyProgram?.Dispose();
         skyProgram=null;
+        ResetPost();
         ResetLighting();
         ResetTerrain();
         ResetWater();
@@ -128,10 +129,11 @@ public sealed partial class Scene : IDrawable, IDisposable
     public void Draw(Camera camera, int drawOrder)
     {
         if(drawOrder==1){ RestoreTerrain(); return; }
-        int bit = drawOrder switch { 6=>32, -1=>16, -110 => 1, 2 => 2, 101 => 4, _ => 8 };
+        int bit = drawOrder switch { 1000=>64, 6=>32, -1=>16, -110 => 1, 2 => 2, 101 => 4, _ => 8 };
         if ((failedStage & bit) != 0) return;
         try
         {
+            if(drawOrder==1000){FinishPost();return;}
             if (drawOrder == -110 && lastKeys != Time.FrameIndex)
             {
                 lastKeys = Time.FrameIndex;
@@ -147,6 +149,7 @@ public sealed partial class Scene : IDrawable, IDisposable
             if (drawOrder == -110)
             {
                 if (v.Frame != Time.FrameIndex) UpdateArea(v, camera.ViewPosition);
+                if((failedStage&64)==0) BeginPost();
                 return;
             }
             if(drawOrder==-1) { PrepareLighting(camera,v); BeginTerrain(camera,v); return; }
@@ -171,7 +174,7 @@ public sealed partial class Scene : IDrawable, IDisposable
                     DrawShafts(camera,v,t);
                     DrawAir(camera, v, t);
                     if (Counts == null || Time.FrameIndex % 15 == 0)
-                        Counts = $"clouds={skies} rays={v.Rays} blades={v.Blades} terrain={TerrainPasses} water={v.Water} beds={v.Beds} deep={v.Deep} shore={v.Edges} lava={v.Lava} falls={v.Falls} float={v.Floating} air={v.Air} fireflies={v.Fireflies} leaves={v.Leaves} mist={v.Fog} embers={v.Embers} weather={v.RainBits} dust={v.Dust} shadow={v.ShadowPixels} lamps={lampCount} blue={blueLights}";
+                        Counts = $"post={graded} clouds={skies} rays={v.Rays} blades={v.Blades} terrain={TerrainPasses} water={v.Water} beds={v.Beds} deep={v.Deep} shore={v.Edges} lava={v.Lava} falls={v.Falls} float={v.Floating} air={v.Air} fireflies={v.Fireflies} leaves={v.Leaves} mist={v.Fog} embers={v.Embers} weather={v.RainBits} dust={v.Dust} shadow={v.ShadowPixels} lamps={lampCount} blue={blueLights}";
                 }
                 render.Flush(camera.ViewProjectionMatrix);
                 DrawCalls++;
@@ -185,6 +188,7 @@ public sealed partial class Scene : IDrawable, IDisposable
         }
         catch (Exception ex)
         {
+            if(drawOrder==-110 && capturing) RestoreTarget();
             failedStage |= bit;
             render?.Clear();
             Error = $"Atmosphere stage {drawOrder}: {ex}";
