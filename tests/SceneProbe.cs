@@ -89,6 +89,12 @@ public sealed class Probe : ModLoader
             for(int h=4;h<=7;h++)
                 if(i*i+j*j+(h-5)*(h-5)<8 && (i!=0 || j!=0 || h>5)) Set(dx+i,h,dz,OakLeavesBlock.Index);
         }
+        for(int a=-14;a<=-2;a++)
+        for(int b=6;b<=13;b++)
+        {
+            Set(a,0,b,GrassBlock.Index);
+            if((a+b)%3==0) Set(a,1,b,(a+b)%2==0?RedFlowerBlock.Index:TallGrassBlock.Index);
+        }
         Set(5,0,5,MagmaBlock.Index,top);
         Set(4,0,5,OakWoodBlock.Index);
         Set(4,1,5,FireBlock.Index);
@@ -125,6 +131,13 @@ public sealed class Probe : ModLoader
         Check("basin");
         for(int j=0;j<35;j++) yield return 0;
         Check("basinLater");
+        fixedCam.SetupPerspectiveCamera(new Vector3(x-2,y+2.08f,z+10.7f),
+            Vector3.Normalize(new Vector3(-6,-.82f,-2)),Vector3.UnitY);
+        for(int j=0;j<31;j++) yield return 0;
+        Check("wind");
+        double stop=Time.RealTime+.8;
+        while(Time.RealTime<stop) yield return 0;
+        Check("windLater");
         fixedCam.SetupPerspectiveCamera(eye,Vector3.Normalize(new Vector3(x,y+1.5f,z-2)-eye),Vector3.UnitY);
         scene.Shadows=true;
         for(int j=0;j<38;j++) yield return 0;

@@ -11,7 +11,7 @@ public sealed partial class Scene
         public int X, Z, Surface, Floor, Canopy, Fire, Fall, Depth, Bed;
         public float A, B, C, D, Seed;
         public int Bank;
-        public bool Valid, Hot, Flower;
+        public bool Valid, Hot, Flower, Meadow;
         public readonly float Height(float x, float z) =>
             (A + (B - A) * x) * (1 - z) + (D + (C - D) * x) * z;
         public readonly Vector3 At(float x, float z, float lift = .019f) =>
@@ -96,6 +96,7 @@ public sealed partial class Scene
             if (b.IsCollidable_(val))
             {
                 c.Floor=h;
+                c.Meadow=b is GrassBlock && terrain.GetCellContents(x,h+1,z)==0;
                 break;
             }
         }

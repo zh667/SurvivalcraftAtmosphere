@@ -45,7 +45,7 @@ public sealed partial class Scene : IDrawable, IDisposable
     readonly Dictionary<GameWidget, View> views = new();
     int lastKeys = -1;
     int failedStage;
-    public int[] DrawOrders { get; } = [-110, 2, 101, 301];
+    public int[] DrawOrders { get; } = [-110, -1, 1, 2, 101, 301];
     public bool Enabled { get; set; } = true;
     public bool Shadows { get; set; }
     public string Error { get; private set; }
@@ -76,6 +76,7 @@ public sealed partial class Scene : IDrawable, IDisposable
 
     void Reset()
     {
+        ResetTerrain();
         ResetWater();
         atlas?.Dispose();
         atlas = null;
@@ -117,14 +118,15 @@ public sealed partial class Scene : IDrawable, IDisposable
         public readonly Column[] Area = new Column[Side * Side];
         public int Cursor, Frame = -1, X, Z, Y;
         public float Wet, Forest, Dry, Exposure, Rain, Light, Night, Haze, Wind;
-        public int Water, Beds, Deep, Edges, Falls, Air, Floating, ShadowPixels, Embers, Fireflies, Leaves, Fog, Lava, RainBits, Dust;
+        public int Blades, Water, Beds, Deep, Edges, Falls, Air, Floating, ShadowPixels, Embers, Fireflies, Leaves, Fog, Lava, RainBits, Dust;
         public int ShadowCursor;
         public readonly Shade[] Map = new Shade[ShadowSide * ShadowSide];
     }
 
     public void Draw(Camera camera, int drawOrder)
     {
-        int bit = drawOrder switch { -110 => 1, 2 => 2, 101 => 4, _ => 8 };
+        if(drawOrder==1){ RestoreTerrain(); return; }
+        int bit = drawOrder switch { -1=>16, -110 => 1, 2 => 2, 101 => 4, _ => 8 };
         if ((failedStage & bit) != 0) return;
         try
         {
@@ -145,6 +147,7 @@ public sealed partial class Scene : IDrawable, IDisposable
                 if (v.Frame != Time.FrameIndex) UpdateArea(v, camera.ViewPosition);
                 return;
             }
+            if(drawOrder==-1) { BeginTerrain(camera,v); return; }
             if (sky.ViewUnderWaterDepth > 0 || sky.ViewUnderMagmaDepth > 0) return;
             if (drawOrder == 2 && !Shadows) v.ShadowPixels = 0;
             var depth = Display.DepthStencilState;
@@ -158,13 +161,14 @@ public sealed partial class Scene : IDrawable, IDisposable
                 {
                     if(Shadows) DrawShadows(camera,v);
                     DrawBeds(camera,v,t);
+                    DrawMeadow(camera,v,t);
                 }
                 else if (drawOrder == 101) DrawWater(camera, v, t);
                 else
                 {
                     DrawAir(camera, v, t);
                     if (Counts == null || Time.FrameIndex % 15 == 0)
-                        Counts = $"water={v.Water} beds={v.Beds} deep={v.Deep} shore={v.Edges} lava={v.Lava} falls={v.Falls} float={v.Floating} air={v.Air} fireflies={v.Fireflies} leaves={v.Leaves} mist={v.Fog} embers={v.Embers} weather={v.RainBits} dust={v.Dust} shadow={v.ShadowPixels}";
+                        Counts = $"blades={v.Blades} terrain={TerrainPasses} water={v.Water} beds={v.Beds} deep={v.Deep} shore={v.Edges} lava={v.Lava} falls={v.Falls} float={v.Floating} air={v.Air} fireflies={v.Fireflies} leaves={v.Leaves} mist={v.Fog} embers={v.Embers} weather={v.RainBits} dust={v.Dust} shadow={v.ShadowPixels}";
                 }
                 render.Flush(camera.ViewProjectionMatrix);
                 DrawCalls++;

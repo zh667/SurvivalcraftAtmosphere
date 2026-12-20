@@ -24,6 +24,7 @@ public sealed partial class Scene
             float seed=c.Seed, phase=seed*75;
             float wobble=MathF.Sin(time+phase);
             float wind=MathF.Sin(.52f*time+phase);
+            var flow=Breeze(p,time,v.Wind);
             if(c.Fire>0 && v.Embers<64 && BlockAt(c.X,c.Fire,c.Z) is FireBlock)
             {
                 for(int j=0;j<4;j++)
@@ -40,7 +41,7 @@ public sealed partial class Scene
             {
                 float age=Frac(time*(.14f+seed*.14f)+phase);
                 float theta=phase+time*2.4f;
-                var pos=p+new Vector3(.44f*wobble+v.Wind*age,(c.Canopy-p.Y)*(1-age),.45f*wind);
+                var pos=p+new Vector3(.44f*wobble,(c.Canopy-p.Y)*(1-age),.45f*wind)+flow*age;
                 var axis=right*MathF.Cos(theta)+up*MathF.Sin(theta);
                 var cross=up*MathF.Cos(theta)-right*MathF.Sin(theta);
                 var color=seed<.11f?Ink(219,148,54,1):Ink(144,184,64,1);
@@ -52,7 +53,7 @@ public sealed partial class Scene
             {
                 float a=v.Haze*strength*v.Exposure*(.22f+.1f*wind)*Sat((p-cam.ViewPosition).Length()*.35f-.5f);
                 float flash=Sat(sky.m_lightningStrikeBrightness);
-                Sprite(soft,Tile.Haze,p+new Vector3(wind*1.08f,.44f+.12f*wobble,0),
+                Sprite(soft,Tile.Haze,p+new Vector3(wind*.72f,.44f+.12f*wobble,0)+flow*.47f,
                     right*(2.3f+seed*6),Vector3.UnitY*(.48f+v.Rain*.86f),
                     Ink(181,209,223,a,MathF.Min(1,.3f+light*.68f+flash)));
                 v.Fog++;
@@ -87,7 +88,7 @@ public sealed partial class Scene
             {
                 bool snow=shaft.Type==PrecipitationType.Snow;
                 float y=Math.Max(shaft.YLimit,Math.Max(p.Y,cam.ViewPosition.Y-2))+(1-f)*6;
-                var pos=new Vector3(p.X+(1-f)*v.Wind,y,p.Z);
+                var pos=new Vector3(p.X,y,p.Z)+flow*(1-f);
                 if(snow)
                     Sprite(soft,Tile.Snow,pos,right*.075f,up*.08f,Ink(241,251,255,aRain*.83f,light));
                 else
