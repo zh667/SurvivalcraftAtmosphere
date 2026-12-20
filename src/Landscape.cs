@@ -24,7 +24,6 @@ public sealed partial class Scene
         solid?.Dispose();
         leaves?.Dispose();
         solid=leaves=null;
-        meadow.Clear();
     }
 
     static string PlantSlots(bool tree)

@@ -10,7 +10,7 @@ public sealed partial class Scene
     PrimitivesRenderer3D render;
     TexturedBatch3D soft, glow;
     FlatBatch3D flat;
-    enum Tile { Haze, Spark, Leaf, Ripple, Smoke, Snow, Flare, Foam }
+    enum Tile { Haze, Spark, Petal, Ripple, Smoke, Snow, Flare, Foam }
 
     void InitRendering()
     {
@@ -27,7 +27,7 @@ public sealed partial class Scene
             {
                 Tile.Haze => f*f*(.7f+.15f*MathF.Cos(7*a+4*b)+.15f*MathF.Sin(8*b-3*a)),
                 Tile.Spark => MathF.Pow(f,4)+.45f*MathF.Pow(f,12),
-                Tile.Leaf => Math.Abs(a+.18f*b)<.55f*f+.1f*grain && Math.Abs(b)<.92f ? 1:0,
+                Tile.Petal => Math.Abs(a)<.56f && Math.Abs(b)<.8f && Math.Abs(a)+Math.Abs(b)<1.08f ? 1:0,
                 Tile.Ripple => Sat(1-MathF.Abs(.7f-r)*9),
                 Tile.Smoke => f*(.5f+.5f*grain),
                 Tile.Snow => r<.42f && (Math.Abs(a*b)<.064f || Math.Abs(Math.Abs(a)-Math.Abs(b))<.13f) ? 1:0,
@@ -45,8 +45,8 @@ public sealed partial class Scene
             fixed (Color* src = pixels) atlas.SetDataInternal(0, (void*)src);
         }
         render=new PrimitivesRenderer3D();
-        try {LoadArt();}
-        catch(Exception ex){art?.Dispose();art=null; Log.Warning($"Nature particle sheet unavailable: {ex.Message}");}
+        leafBatch=NativeParticles("Textures/LeafParticle");
+        smokeBatch=NativeParticles("Textures/GunSmokeParticle");
         flat=render.FlatBatch(0,DepthStencilState.DepthRead,blendState:BlendState.NonPremultiplied);
         soft=render.TexturedBatch(atlas,false,1,DepthStencilState.DepthRead,blendState:BlendState.NonPremultiplied);
         glow=render.TexturedBatch(atlas,false,2,DepthStencilState.DepthRead,blendState:BlendState.Additive);
@@ -133,13 +133,13 @@ public sealed partial class Scene
             if(c.Hot) continue;
             if(c.Fall==0) QueueWater(v,c);
             if(c.Fall>=2) Cascade(cam,v,c,t,visible,brightness);
-            if(Particles && c.Seed<.17f && NearTree(v,c.X,c.Z))
+            if(Particles && c.Fall==0 && c.Seed<.12f && NearTree(v,c.X,c.Z,out var foliage))
             {
                 float s=Seed(c.X,c.Z,2)*6.28f, angle=s+MathF.Sin(.53f*t+s)*.34f;
                 float u=.5f+.31f*MathF.Sin(.68f*t+s),w=.5f+.26f*MathF.Cos(.51f*t+s);
                 var right=new Vector3(MathF.Cos(angle),0,MathF.Sin(angle));
-                Particle(c.Seed<.052f?1:0,c.At(u,w,.027f),right*.15f,Vector3.Cross(right,Vector3.UnitY)*.18f,
-                    .94f*visible,brightness);
+                Leaf(c.At(u,w,.027f),right*.119f,Vector3.Cross(right,Vector3.UnitY)*.119f,
+                    foliage,.93f*visible,brightness);
                 v.Floating++;
             }
             if(Weather && v.Rain>.05f && terrain.GetTopHeight(c.X,c.Z)==c.Surface && c.Seed<v.Rain*.36f
@@ -155,15 +155,21 @@ public sealed partial class Scene
         FlushWater(cam,v,t,ribbons,ref ribbonShader,RibbonFragment);
     }
 
-    static bool NearTree(View v,int x,int z)
+    static bool NearTree(View v,int x,int z,out Color tint)
     {
+        tint=default;
+        int best=17;
         for(int dx=-4;dx<=4;dx++)
         for(int dz=-4;dz<=4;dz++)
         {
             ref var n=ref v.Area[Slot(x+dx,z+dz)];
-            if(n.Valid && n.X==x+dx && n.Z==z+dz && n.Canopy>0) return true;
+            int dist=dx*dx+dz*dz;
+            if(dist>=best || !n.Valid || n.X!=x+dx || n.Z!=z+dz || n.Canopy==0) continue;
+            tint=n.Foliage;
+            best=dist;
+            if(best==0) break;
         }
-        return false;
+        return best<=16;
     }
 
     void Cascade(Camera cam,View v,in Column c,float t,float fade,float light)

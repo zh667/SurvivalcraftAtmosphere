@@ -97,8 +97,7 @@ public sealed partial class Scene : IDrawable, IDisposable
         ResetLighting();
         ResetTerrain();
         ResetWater();
-        art?.Dispose();
-        art=null;
+        leafBatch=smokeBatch=null;
         atlas?.Dispose();
         atlas = null;
         render = null;
@@ -141,9 +140,9 @@ public sealed partial class Scene : IDrawable, IDisposable
         public float Wet, Forest, Dry, Exposure, Rain, Light, Night, Haze, Wind;
         public void ClearAboveWater()
         {
-            RainBits=Fronts=Reflected=Rays=Water=Falls=Blades=Deep=Edges=Lava=Embers=Air=Leaves=Fireflies=Floating=Fog=Dust=0;
+            RainBits=Fronts=Reflected=Rays=Water=Falls=Deep=Edges=Lava=Embers=Air=Leaves=Fireflies=Floating=Fog=Dust=0;
         }
-        public int Submerged, Reflected, Fronts, Rays, Blades, Water, Beds, Deep, Edges, Falls, Air, Floating, ShadowPixels, Embers, Fireflies, Leaves, Fog, Lava, RainBits, Dust;
+        public int Submerged, Reflected, Fronts, Rays, Water, Beds, Deep, Edges, Falls, Air, Floating, ShadowPixels, Embers, Fireflies, Leaves, Fog, Lava, RainBits, Dust;
         public readonly Dictionary<int,Lamp> Emitters=new();
     }
 
@@ -193,7 +192,6 @@ public sealed partial class Scene : IDrawable, IDisposable
                 if (drawOrder == 2)
                 {
                     if(Water) DrawBeds(camera,v,t);
-                    if(Grass && !underwater) DrawMeadow(camera,v,t);
                 }
                 else if(drawOrder==6) { if(Clouds && !underwater) DrawAtmosphere(camera,v,t); }
                 else if(drawOrder==101)
@@ -214,7 +212,7 @@ public sealed partial class Scene : IDrawable, IDisposable
                         DrawAir(camera, v, t);
                     }
                     if (Counts == null || Time.FrameIndex % 15 == 0)
-                        Counts = $"art={(art!=null?1:0)} eco={(Eco?1:0)} mirror={v.Reflected} submerged={v.Submerged} fronts={v.Fronts} post={graded} clouds={skies} rays={v.Rays} blades={v.Blades} terrain={TerrainPasses} water={v.Water} beds={v.Beds} deep={v.Deep} shore={v.Edges} lava={v.Lava} falls={v.Falls} float={v.Floating} air={v.Air} fireflies={v.Fireflies} leaves={v.Leaves} mist={v.Fog} embers={v.Embers} weather={v.RainBits} dust={v.Dust} shadow={v.ShadowPixels} lamps={lampCount} blue={blueLights}";
+                        Counts = $"native={(leafBatch!=null && smokeBatch!=null?1:0)} eco={(Eco?1:0)} mirror={v.Reflected} submerged={v.Submerged} fronts={v.Fronts} post={graded} clouds={skies} rays={v.Rays} terrain={TerrainPasses} water={v.Water} beds={v.Beds} deep={v.Deep} shore={v.Edges} lava={v.Lava} falls={v.Falls} float={v.Floating} air={v.Air} fireflies={v.Fireflies} leaves={v.Leaves} mist={v.Fog} embers={v.Embers} weather={v.RainBits} dust={v.Dust} shadow={v.ShadowPixels} lamps={lampCount} blue={blueLights}";
                 }
                 render.Flush(camera.ViewProjectionMatrix);
                 DrawCalls++;

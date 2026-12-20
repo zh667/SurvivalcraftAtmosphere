@@ -32,7 +32,7 @@ public sealed partial class Scene
                     float age=Frac(.63f*time+j*.25f+seed);
                     var pos=new Vector3(p.X+wobble*.18f+age*.42f,c.Fire+.38f+age*2.1f,p.Z+MathF.Cos(j+time)*.21f);
                     float size=.1f+.43f*age;
-                    Particle(3,pos,right*size,up*size,(1-age)*.53f*strength,.54f+.19f*light);
+                    Smoke(pos,right*size,up*size,age,strength*(.54f+.19f*light));
                     Sprite(glow,Tile.Foam,pos+right*(j*.12f-.18f),right*.035f,up*.065f,Ink(255,135,26,(1-age)*strength));
                     v.Embers++;
                 }
@@ -45,7 +45,7 @@ public sealed partial class Scene
                 var axis=right*MathF.Cos(theta)+up*MathF.Sin(theta);
                 var cross=up*MathF.Cos(theta)-right*MathF.Sin(theta);
                 float alpha=Sat(MathF.Min(age,1-age)*9)*strength;
-                Particle(seed<.11f?1:0,pos,axis*(.18f*wind),cross*.207f,alpha,light);
+                Leaf(pos,axis*(.137f*wind),cross*.137f,c.Foliage,alpha,light);
                 v.Leaves++;
             }
             if(v.Exposure>.05f && v.Haze>.025f && seed<.097f && v.Fog<65)
@@ -69,7 +69,8 @@ public sealed partial class Scene
             if(Particles && (c.Flower || seed>.76f && seed<.83f) && v.Dust<52)
             {
                 var pos=p+new Vector3(wind*.49f,.22f+Frac(time*.18f+phase)*1.63f,.3f*wobble);
-                if(c.Flower) Particle(2,pos+flow*.27f,right*(.12f*wind),up*.13f,strength*.89f,light);
+                if(c.Flower) Sprite(soft,Tile.Petal,pos+flow*.27f,right*(.045f*wind),up*.045f,
+                    Ink(c.Petal.R,c.Petal.G,c.Petal.B,strength*.8f,light));
                 float size=c.Flower?.045f:.026f;
                 Sprite(soft,Tile.Foam,pos,right*size,up*size,Ink(246,221,159,strength*(.34f+.26f*wind),light));
                 v.Dust++;

@@ -13,10 +13,21 @@ foreach($v in '1.9.3.1','1.9.5.1'){
         Assert-Check ($zip.Entries.Count -eq 2 -and $null -ne $zip.GetEntry($dll)) "Unexpected archive contents $v"
         $rd=[IO.StreamReader]::new($zip.GetEntry('modinfo.json').Open())
         try {$info=$rd.ReadToEnd() | ConvertFrom-Json} finally {$rd.Dispose()}
-        Assert-Check ($info.Settings[0].Items.Count -eq 11 -and $info.Version -eq '0.8.0') "Missing settings or version $v"
+        Assert-Check ($info.Settings[0].Items.Count -eq 11 -and $info.Version -eq '0.8.1') "Missing settings or version $v"
         Assert-Check ($info.ApiVersion -eq $v -and $info.PackageName -eq 'zh667.SurvivalcraftAtmosphere' -and $info.NonPersistentMod) "Manifest failed $v"
         $stream=$zip.GetEntry($dll).Open()
         try {$digest=(Get-FileHash -InputStream $stream).Hash} finally {$stream.Dispose()}
+        $file="$root/src/bin/$v/Release/net10.0/$dll"
+        $stream=[IO.File]::OpenRead($file)
+        $pe=[System.Reflection.PortableExecutable.PEReader]::new($stream)
+        try {
+            $meta=[System.Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
+            Assert-Check ($meta.ManifestResources.Count -eq 0) "Unexpected bundled resources $v"
+            foreach($entry in $meta.MethodDefinitions) {
+                $method=$meta.GetString($meta.GetMethodDefinition($entry).Name)
+                Assert-Check ($method -notin 'DrawMeadow','LoadArt') "Unexpected rendering code $method"
+            }
+        } finally { $pe.Dispose(); $stream.Dispose() }
         $built=(Get-FileHash -LiteralPath "$root/src/bin/$v/Release/net10.0/$dll").Hash
         Assert-Check ($digest -eq $built) "Archive is stale $v"
         Write-Output "$v manifest, DLL and packaging OK"
@@ -35,13 +46,13 @@ foreach($folder in $ProbeFolders) {
         Assert-Check (@($lines | Where-Object { $_.StartsWith("timing $mode ") }).Count -eq 3) "Missing timings for $mode"
     }
     $checks=@{
-        economy='eco mirror blades'
+        economy='eco mirror native'
         clouds='clouds'
-        wind='blades terrain'
-        windLater='blades terrain'
+        wind='native terrain'
+        windLater='native terrain'
         basin='water deep beds'
         basinLater='water deep beds'
-        day='rays water beds shore lava falls float leaves embers dust'
+        day='native rays water beds shore lava falls float leaves embers dust'
         rawNight='fireflies'
         night='post fireflies mist'
         underwater='submerged'

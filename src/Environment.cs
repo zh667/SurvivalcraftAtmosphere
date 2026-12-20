@@ -11,7 +11,8 @@ public sealed partial class Scene
         public int X, Z, Surface, Floor, Canopy, Fire, Fall, Depth, Bed;
         public float A, B, C, D, Seed;
         public int Bank;
-        public bool Valid, Hot, Flower, Meadow;
+        public bool Valid, Hot, Flower;
+        public Color Foliage, Petal;
         public readonly float Height(float x, float z) =>
             (A + (B - A) * x) * (1 - z) + (D + (C - D) * x) * z;
         public readonly Vector3 At(float x, float z, float lift = .019f) =>
@@ -87,9 +88,22 @@ public sealed partial class Scene
             int id=Terrain.ExtractContents(val);
             if(id==0) continue;
             Block b=BlocksManager.Blocks[id];
-            if(b is LeavesBlock) { c.Canopy=h; continue; }
+            if(b is LeavesBlock tree)
+            {
+                c.Canopy=h;
+                c.Foliage=tree.GetLeavesBlockColor(val,terrain,x,h,z);
+                continue;
+            }
             if(b is FireBlock) { c.Fire=h; continue; }
-            if(b is FlowerBlock) c.Flower=true;
+            if(b is FlowerBlock)
+            {
+                c.Flower=true;
+                c.Petal=b switch {
+                    RedFlowerBlock=>new Color(223,69,59),
+                    PurpleFlowerBlock=>new Color(173,120,214),
+                    _=>new Color(248,242,213)
+                };
+            }
             if(b is FluidBlock liquid && b is WaterBlock or MagmaBlock)
             {
                 if(!FluidBlock.GetIsTop(Terrain.ExtractData(val))) break;
@@ -100,7 +114,6 @@ public sealed partial class Scene
             if (b.IsCollidable_(val))
             {
                 c.Floor=h;
-                c.Meadow=b is GrassBlock && terrain.GetCellContents(x,h+1,z)==0;
                 break;
             }
         }

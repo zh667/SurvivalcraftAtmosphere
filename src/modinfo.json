@@ -1,6 +1,6 @@
 {
   "Name": "自然万象",
-  "Version": "0.8.0",
+  "Version": "0.8.1",
   "ApiVersion": "1.9.3.1",
   "ScVersion": "2.4.0.0",
   "PackageName": "zh667.SurvivalcraftAtmosphere",
@@ -25,7 +25,7 @@
         {
           "Id": "Eco",
           "Name": "节能模式",
-          "Description": "降低云层、草丛、阴影与倒影的绘制开销。",
+          "Description": "降低云层、阴影与倒影的绘制开销。",
           "Type": "System.Boolean",
           "Default": false
         },
@@ -60,7 +60,7 @@
         {
           "Id": "Grass",
           "Name": "植被与风",
-          "Description": "草丛、植被配色与树冠摇摆。",
+          "Description": "原生草木随风摆动和植被配色，不额外生成草丛。",
           "Type": "System.Boolean",
           "Default": true
         },
