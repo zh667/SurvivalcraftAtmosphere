@@ -44,7 +44,8 @@ public sealed partial class Scene
 
         """;
 
-    const string SurfaceFragment="""
+    const string SurfaceFragment=LightingFunctions+"""
+
         uniform vec3 u_up,u_east,u_west,u_sun;
         uniform vec2 u_climate;
         float side(float flags,float mask){return mod(floor(flags/mask),2.0);}
@@ -90,6 +91,7 @@ public sealed partial class Scene
                 color=mix(color,vec3(.81,.98,1.)*(.23+.77*day),foam);
                 alpha=mix(alpha,.92,foam);
             }
+            color=illuminate(p,color,vec3(.47));
             gl_FragColor=vec4(color,alpha*rangeFade());
         }
         """;

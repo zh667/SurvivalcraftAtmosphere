@@ -53,6 +53,8 @@ public sealed partial class Scene
         var climate=new Vector4((float)(clock.GameTime%36000),v.Wind,v.Light,v.Rain);
         solid.GetParameter("u_climate").SetValue(climate);
         leaves.GetParameter("u_climate").SetValue(climate);
+        BindLighting(solid);
+        BindLighting(leaves);
         previousSolid=TerrainRenderer.m_opaqueShader;
         previousLeaves=TerrainRenderer.m_alphaTestedShader;
         TerrainRenderer.m_opaqueShader=solid;
@@ -75,6 +77,7 @@ public sealed partial class Scene
         varying vec4 color;
         varying vec2 uv;
         varying float fog;
+        varying vec3 world;
         vec2 windField(vec3 p){
             float t=u_climate.x;
             float wave=p.x*.46+p.z*.31-t*1.93;
@@ -101,6 +104,7 @@ public sealed partial class Scene
             #else
             if(slot==0.0) color.rgb*=mix(vec3(.78,.91,1.14),vec3(1.27,1.04,.86),patchiness);
             #endif
+            world=p;
             vec3 offset=p-u_viewPosition;
             vec3 fd=u_fogBottomTopDensity;
             float skyFog=1.-smoothstep(fd.x,max(fd.x+.01,fd.y),p.y+.5*(u_viewPosition.y-p.y));
@@ -119,6 +123,8 @@ public sealed partial class Scene
         #ifdef GL_ES
         precision highp float;
         #endif
+        """ + LightingFunctions + """
+
         uniform sampler2D u_texture;
         uniform vec3 u_fogColor;
         #ifdef PLANTS
@@ -127,11 +133,13 @@ public sealed partial class Scene
         varying vec4 color;
         varying vec2 uv;
         varying float fog;
+        varying vec3 world;
         void main(){
             vec4 result=texture2D(u_texture,uv)*color;
             #ifdef PLANTS
             if(result.a<=u_alphaThreshold) discard;
             #endif
+            result.rgb=illuminate(world,result.rgb,texture2D(u_texture,uv).rgb);
             result.rgb=mix(result.rgb,u_fogColor,fog);
             gl_FragColor=result;
         }

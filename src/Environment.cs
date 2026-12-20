@@ -31,8 +31,8 @@ public sealed partial class Scene
         if (reset)
         {
             Array.Clear(v.Area);
-            Array.Clear(v.Map);
-            v.Cursor = v.ShadowCursor = 0;
+            v.Emitters.Clear();
+            v.Cursor = 0;
         }
         v.Frame = Time.FrameIndex;
         v.X=x; v.Y=y; v.Z=z;
@@ -42,7 +42,10 @@ public sealed partial class Scene
             int k = v.Cursor;
             v.Cursor = (v.Cursor + 223) % v.Area.Length;
             int sx = x + k % Side - Radius, sz = z + k / Side - Radius;
-            v.Area[Slot(sx,sz)] = Scan(sx,sz,y);
+            int slot=Slot(sx,sz);
+            v.Emitters.Remove(slot);
+            v.Area[slot] = Scan(sx,sz,y);
+            ScanLight(v,slot,sx,sz,y);
         }
         int samples=0, trees=0, wet=0, exposed=0, dry=0;
         for(int i=-6;i<=6;i+=2)

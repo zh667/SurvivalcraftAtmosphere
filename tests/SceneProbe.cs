@@ -147,12 +147,29 @@ public sealed class Probe : ModLoader
         for(int j=0;j<38;j++) yield return 0;
         Check("shadow");
         scene.Shadows=false;
+        for(int j=0;j<18;j++) yield return 0;
+        Check("unshadowed");
+        scene.Shadows=true;
         game.WorldSettings.TimeOfDayMode=TimeOfDayMode.Sunset;
         for(int j=0;j<35;j++) yield return 0;
         Check("sunset");
         game.WorldSettings.TimeOfDayMode=TimeOfDayMode.Night;
         for(int j=0;j<37;j++) yield return 0;
         Check("night");
+        int lamp=LightbulbBlock.SetLightIntensity(LightbulbBlock.SetColor(4,11),15);
+        Set(-3,0,5,GraniteBlock.Index);
+        Set(-3,1,5,LightbulbBlock.Index,lamp);
+        // Maintain a fixed blue test signal independently of the electricity simulation.
+        double until=Time.RealTime+4;
+        for(int j=0;j<300 && Time.RealTime<until;j++)
+        {
+            if(j>60 && scene.Counts.Contains("blue=1") && scene.Counts.Contains("lamps=3")) break;
+            ground.Terrain.SetCellValueFast(x-3,y+1,z+5,Terrain.MakeBlockValue(LightbulbBlock.Index,15,lamp));
+            yield return 0;
+        }
+        Note($"lampCell={ground.Terrain.GetCellValue(x-3,y+1,z+5)} state={ground.Terrain.GetChunkAtCell(x-3,z+5).State}");
+        Check("lantern");
+        Set(-3,1,5,0);
         game.WorldSettings.TimeOfDayMode=TimeOfDayMode.Day;
         game.WorldSettings.AreWeatherEffectsEnabled=true;
         weather.ManualPrecipitationStart();

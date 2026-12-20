@@ -127,7 +127,7 @@ public sealed partial class Scene
                 float transmission=1.;
                 vec3 cloud=vec3(0.);
                 for(int j=0;j<10;j++){
-                    float h=149.9+float(j)*1.8;
+                    float h=149.15+float(j)*1.8+1.5*seed(gl_FragCoord.xy);
                     if(h<=eye.y) continue;
                     vec3 p=start+d*((h-eye.y)/y);
                     float cloudMass=density(p);

@@ -38,6 +38,7 @@ public sealed partial class Scene
             shader.GetParameter("u_time").SetValue(t);
             if(body==SurfaceFragment)
             {
+                BindLighting(shader);
                 int temp=terrain.GetSeasonalTemperature(v.X,v.Z);
                 shader.GetParameter("u_up").SetValue(new Vector3(sky.CalculateSkyColor(Vector3.UnitY,temp)));
                 shader.GetParameter("u_east").SetValue(new Vector3(sky.CalculateSkyColor(Vector3.UnitX,temp)));
