@@ -63,6 +63,7 @@ public sealed partial class Scene
         Array.Clear(lightPositions);
         Array.Clear(lightColors);
         lampCount=blueLights=0;
+        if(!Lights) return;
         int held=cam.GameWidget.PlayerData?.ComponentPlayer?.ComponentMiner?.ActiveBlockValue??0;
         if(BlocksManager.Blocks[Terrain.ExtractContents(held)] is TorchBlock or WickerLampBlock)
         {
@@ -113,8 +114,8 @@ public sealed partial class Scene
         {
             caster??=new Shader(CasterVertex,CasterFragment);
             var eye=cam.ViewPosition;
-            Bake(ref nearMap,eye,sun,56,1024,3);
-            Bake(ref farMap,eye,sun,Math.Max(96,sky.VisibilityRange*2.15f),1536,12);
+            Bake(ref nearMap,eye,sun,56,Eco?640:1024,Eco?7:3);
+            Bake(ref farMap,eye,sun,Math.Max(96,sky.VisibilityRange*2.15f),Eco?768:1536,Eco?24:12);
             v.ShadowPixels=nearMap.Drawn+farMap.Drawn;
         }
         finally
@@ -130,9 +131,9 @@ public sealed partial class Scene
 
     void Bake(ref CascadeMap map,Vector3 eye,Vector3 sun,float span,int size,int interval)
     {
-        if(map.Target!=null && Time.FrameIndex-map.Frame<interval &&
+        if(map.Target!=null && map.Target.Width==size && Time.FrameIndex-map.Frame<interval &&
            (map.Center-eye).LengthSquared()<4 && Vector3.Dot(map.Sun,sun)>.99999f) return;
-        map.Target??=new RenderTarget2D(size,size,1,ColorFormat.Rgba8888,DepthFormat.Depth24Stencil8);
+        EnsureTarget(ref map.Target,size,size,true);
         map.Center=eye;
         map.Frame=Time.FrameIndex;
         map.Sun=sun;

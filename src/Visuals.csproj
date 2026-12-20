@@ -4,4 +4,7 @@
     <AssemblyName>SurvivalcraftAtmosphere</AssemblyName>
     <RootNamespace>Atmosphere</RootNamespace>
   </PropertyGroup>
+  <ItemGroup Condition="Exists('../.local/particles.png')">
+    <EmbeddedResource Include="../.local/particles.png" LogicalName="Atmosphere.Particles.png" />
+  </ItemGroup>
 </Project>

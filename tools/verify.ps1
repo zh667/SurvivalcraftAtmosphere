@@ -13,6 +13,7 @@ foreach($v in '1.9.3.1','1.9.5.1'){
         Assert-Check ($zip.Entries.Count -eq 2 -and $null -ne $zip.GetEntry($dll)) "Unexpected archive contents $v"
         $rd=[IO.StreamReader]::new($zip.GetEntry('modinfo.json').Open())
         try {$info=$rd.ReadToEnd() | ConvertFrom-Json} finally {$rd.Dispose()}
+        Assert-Check ($info.Settings[0].Items.Count -eq 11 -and $info.Version -eq '0.8.0') "Missing settings or version $v"
         Assert-Check ($info.ApiVersion -eq $v -and $info.PackageName -eq 'zh667.SurvivalcraftAtmosphere' -and $info.NonPersistentMod) "Manifest failed $v"
         $stream=$zip.GetEntry($dll).Open()
         try {$digest=(Get-FileHash -InputStream $stream).Hash} finally {$stream.Dispose()}
@@ -28,7 +29,13 @@ foreach($folder in $ProbeFolders) {
     Assert-Check ($lines[-1] -eq 'PASS') "Incomplete probe $v"
     $name="SurvivalcraftAtmosphere-$v.scmod"
     Assert-Check ((Get-FileHash -LiteralPath "$root/dist/$name").Hash -eq (Get-FileHash -LiteralPath "$folder/Mods/$name").Hash) "Probe did not test this exact archive $v"
+    Assert-Check ($lines -contains 'settings verified') 'Missing settings'
+    Assert-Check ((Get-Item -LiteralPath "$folder/ScreenCapture/settings.png").Length -gt 1024) 'Empty settings screenshot'
+    foreach($mode in 'off','full','eco'){
+        Assert-Check (@($lines | Where-Object { $_.StartsWith("timing $mode ") }).Count -eq 3) "Missing timings for $mode"
+    }
     $checks=@{
+        economy='eco mirror blades'
         clouds='clouds'
         wind='blades terrain'
         windLater='blades terrain'
@@ -62,5 +69,16 @@ foreach($folder in $ProbeFolders) {
         if($key -eq 'lantern'){Assert-Check ($line -match '\blamps=[3-6]\b') 'Colored light missing'}
         if($key -eq 'dam'){Assert-Check ($line -match '\bfalls=0\b') 'Waterfall persisted after dam'}
     }
+    foreach($pair in 'wind,windLater','basin,basinLater','day,without','shadow,unshadowed','shadow,skyOnly','night,rawNight') {
+        $names=$pair.Split(',')
+        $hashes=foreach($key in $names){(Get-FileHash -LiteralPath "$folder/ScreenCapture/$key.png").Hash}
+        Assert-Check ($hashes[0] -ne $hashes[1]) "Duplicate screenshots $pair"
+    }
+    foreach($key in @($checks.Keys)+@('settings')) {
+        $header=[IO.File]::ReadAllBytes((Get-Item -LiteralPath "$folder/ScreenCapture/$key.png").FullName)
+        Assert-Check ([BitConverter]::ToString($header,0,8) -eq '89-50-4E-47-0D-0A-1A-0A') "Invalid PNG $key"
+        Assert-Check ([BitConverter]::ToString($header,16,8) -eq '00-00-04-80-00-00-02-88') "Unexpected image size $key"
+    }
+    Assert-Check (-not (Select-String -LiteralPath "$folder/Bugs/Game.log" -Pattern 'ERROR:|FATAL:|Unhandled exception' -Quiet)) 'Errors in game log'
     Write-Output "$v probe counts, screenshots and tested archive OK"
 }

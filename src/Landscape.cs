@@ -51,6 +51,8 @@ public sealed partial class Scene
         leaves??=new Shader(LandscapeVertex.Replace("TREE_TEST",PlantSlots(true)).Replace("HERB_TEST",PlantSlots(false)),
             LandscapeFragment,new ShaderMacro("PLANTS"));
         var climate=new Vector4((float)(clock.GameTime%36000),v.Wind,v.Light,v.Rain);
+        solid.GetParameter("animate").SetValue(Grass?1f:0f);
+        leaves.GetParameter("animate").SetValue(Grass?1f:0f);
         solid.GetParameter("u_climate").SetValue(climate);
         leaves.GetParameter("u_climate").SetValue(climate);
         BindLighting(solid);
@@ -70,6 +72,7 @@ public sealed partial class Scene
         attribute vec2 tex;
         attribute vec4 tint;
         uniform vec4 u_climate;
+        uniform float animate;
         uniform vec2 u_origin,u_hazeStartDensity;
         uniform vec3 u_viewPosition,u_fogBottomTopDensity;
         uniform float u_fogYMultiplier;
@@ -96,13 +99,13 @@ public sealed partial class Scene
             #ifdef PLANTS
             bool tree=TREE_TEST;
             bool flower=HERB_TEST;
-            if(tree||flower){
+            if(animate>.5 && (tree||flower)){
                 float root=tree?.083:.27*(1.-step(.5,fract(tex.y*16.)));
                 p.xz+=windField(p)*root*(1.-smoothstep(24.,65.,distanceToEye));
                 color.rgb*=mix(vec3(.81,.90,1.09),vec3(1.24,1.03,.86),patchiness);
             }
             #else
-            if(slot==0.0) color.rgb*=mix(vec3(.78,.91,1.14),vec3(1.27,1.04,.86),patchiness);
+            if(animate>.5 && slot==0.0) color.rgb*=mix(vec3(.78,.91,1.14),vec3(1.27,1.04,.86),patchiness);
             #endif
             world=p;
             vec3 offset=p-u_viewPosition;

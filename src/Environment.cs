@@ -37,7 +37,8 @@ public sealed partial class Scene
         v.Frame = Time.FrameIndex;
         v.X=x; v.Y=y; v.Z=z;
         // A rolling torus. A full refresh takes 13 frames; no callbacks from terrain worker threads.
-        for (int j=0; j<136; j++)
+        int work=Eco && !reset ? 96 : 136;
+        for (int j=0; j<work; j++)
         {
             int k = v.Cursor;
             v.Cursor = (v.Cursor + 223) % v.Area.Length;
@@ -45,7 +46,7 @@ public sealed partial class Scene
             int slot=Slot(sx,sz);
             v.Emitters.Remove(slot);
             v.Area[slot] = Scan(sx,sz,y);
-            ScanLight(v,slot,sx,sz,y);
+            if(Lights) ScanLight(v,slot,sx,sz,y);
         }
         int samples=0, trees=0, wet=0, exposed=0, dry=0;
         for(int i=-6;i<=6;i+=2)

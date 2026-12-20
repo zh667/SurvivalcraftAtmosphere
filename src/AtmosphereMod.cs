@@ -17,6 +17,12 @@ public sealed class AtmosphereMod : ModLoader
         ModsManager.RegisterHook(nameof(ChangeSkyColor), this);
     }
 
+    public override void OnModSettingChanged(string[] path,object value)
+    {
+        if(path.Length==2 && path[0]=="Visuals" && value is bool on)
+            Current?.Configure(path[1],on);
+    }
+
     public override void OnProjectLoaded(Project project)
     {
         Current?.Dispose();
@@ -62,6 +68,7 @@ public sealed partial class Scene : IDrawable, IDisposable
         day = project.FindSubsystem<SubsystemTimeOfDay>(true);
         clock = project.FindSubsystem<SubsystemTime>(true);
         weather = project.FindSubsystem<SubsystemWeather>(true);
+        ReadOptions();
         drawing.AddDrawable(this);
         Display.DeviceReset += Reset;
     }
@@ -76,6 +83,10 @@ public sealed partial class Scene : IDrawable, IDisposable
 
     void Reset()
     {
+        lowClouds?.Dispose();
+        lowClouds=null;
+        skyCopy?.Dispose();
+        skyCopy=null;
         skyProgram?.Dispose();
         skyProgram=null;
         reflection?.Dispose();
@@ -86,6 +97,8 @@ public sealed partial class Scene : IDrawable, IDisposable
         ResetLighting();
         ResetTerrain();
         ResetWater();
+        art?.Dispose();
+        art=null;
         atlas?.Dispose();
         atlas = null;
         render = null;
@@ -105,7 +118,7 @@ public sealed partial class Scene : IDrawable, IDisposable
 
     internal Color Tint(Color original, Vector3 dir, float time, int temperature)
     {
-        if (!Enabled) return original;
+        if (!Enabled || !Clouds) return original;
         SkyCalls++;
         float upper = Sat(dir.Y * 1.6f);
         float sun = sky.CalculateLightIntensity(time);
@@ -126,6 +139,10 @@ public sealed partial class Scene : IDrawable, IDisposable
         public readonly Column[] Area = new Column[Side * Side];
         public int Cursor, Frame = -1, X, Z, Y;
         public float Wet, Forest, Dry, Exposure, Rain, Light, Night, Haze, Wind;
+        public void ClearAboveWater()
+        {
+            RainBits=Fronts=Reflected=Rays=Water=Falls=Blades=Deep=Edges=Lava=Embers=Air=Leaves=Fireflies=Floating=Fog=Dust=0;
+        }
         public int Submerged, Reflected, Fronts, Rays, Blades, Water, Beds, Deep, Edges, Falls, Air, Floating, ShadowPixels, Embers, Fireflies, Leaves, Fog, Lava, RainBits, Dust;
         public readonly Dictionary<int,Lamp> Emitters=new();
     }
@@ -156,7 +173,13 @@ public sealed partial class Scene : IDrawable, IDisposable
                 if((failedStage&64)==0) BeginPost();
                 return;
             }
-            if(drawOrder==-1) { PrepareLighting(camera,v); BeginTerrain(camera,v); return; }
+            if(drawOrder==-1)
+            {
+                if(render==null) InitRendering();
+                PrepareLighting(camera,v);
+                BeginTerrain(camera,v);
+                return;
+            }
             if(sky.ViewUnderMagmaDepth>0) return;
             bool underwater=sky.ViewUnderWaterDepth>0;
             if (drawOrder == 2 && !Shadows) v.ShadowPixels = 0;
@@ -169,29 +192,29 @@ public sealed partial class Scene : IDrawable, IDisposable
                 float t = (float)(clock.GameTime % 36000);
                 if (drawOrder == 2)
                 {
-                    DrawBeds(camera,v,t);
-                    if(!underwater) DrawMeadow(camera,v,t);
+                    if(Water) DrawBeds(camera,v,t);
+                    if(Grass && !underwater) DrawMeadow(camera,v,t);
                 }
-                else if(drawOrder==6) { if(!underwater) DrawAtmosphere(camera,v,t); }
+                else if(drawOrder==6) { if(Clouds && !underwater) DrawAtmosphere(camera,v,t); }
                 else if(drawOrder==101)
                 {
-                    if(!underwater){DrawReflection(camera,v); DrawWater(camera,v,t);}
+                    if(Water && !underwater){DrawReflection(camera,v); DrawWater(camera,v,t);}
                 }
                 else
                 {
                     if(underwater)
                     {
-                        v.RainBits=v.Fronts=v.Reflected=v.Rays=v.Water=v.Falls=0;
-                        DrawSubmerged(camera,v,t);
+                        v.ClearAboveWater();
+                        if(Water) DrawSubmerged(camera,v,t);
                     }
                     else
                     {
                         v.Submerged=0;
-                        DrawShafts(camera,v,t);
+                        if(Clouds) DrawShafts(camera,v,t);
                         DrawAir(camera, v, t);
                     }
                     if (Counts == null || Time.FrameIndex % 15 == 0)
-                        Counts = $"mirror={v.Reflected} submerged={v.Submerged} fronts={v.Fronts} post={graded} clouds={skies} rays={v.Rays} blades={v.Blades} terrain={TerrainPasses} water={v.Water} beds={v.Beds} deep={v.Deep} shore={v.Edges} lava={v.Lava} falls={v.Falls} float={v.Floating} air={v.Air} fireflies={v.Fireflies} leaves={v.Leaves} mist={v.Fog} embers={v.Embers} weather={v.RainBits} dust={v.Dust} shadow={v.ShadowPixels} lamps={lampCount} blue={blueLights}";
+                        Counts = $"art={(art!=null?1:0)} eco={(Eco?1:0)} mirror={v.Reflected} submerged={v.Submerged} fronts={v.Fronts} post={graded} clouds={skies} rays={v.Rays} blades={v.Blades} terrain={TerrainPasses} water={v.Water} beds={v.Beds} deep={v.Deep} shore={v.Edges} lava={v.Lava} falls={v.Falls} float={v.Floating} air={v.Air} fireflies={v.Fireflies} leaves={v.Leaves} mist={v.Fog} embers={v.Embers} weather={v.RainBits} dust={v.Dust} shadow={v.ShadowPixels} lamps={lampCount} blue={blueLights}";
                 }
                 render.Flush(camera.ViewProjectionMatrix);
                 DrawCalls++;

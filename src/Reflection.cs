@@ -9,6 +9,10 @@ public sealed partial class Scene
     RenderTarget2D reflection;
     Shader mirrored;
     float plane;
+    int lastMirrorFrame=-100;
+    Vector3 mirrorEye,mirrorForward;
+    int mirrorSections;
+    float previousPlane;
     public bool Reflections {get;set;}=true;
 
     // Render the local shoreline from a camera reflected in the dominant horizontal water plane.
@@ -38,7 +42,15 @@ public sealed partial class Scene
         var scissor=Display.ScissorRectangle;
         try
         {
-            EnsureTarget(ref reflection,Math.Max(8,viewport.Width/2),Math.Max(8,viewport.Height/2),true);
+            int scale=Eco?4:2;
+            if(Eco && reflection!=null && reflection.Width==viewport.Width/scale &&
+               Time.FrameIndex-lastMirrorFrame<3 && plane==previousPlane &&
+               (cam.ViewPosition-mirrorEye).LengthSquared()<.0001f && Vector3.Dot(cam.ViewDirection,mirrorForward)>.999999f)
+            {
+                v.Reflected=mirrorSections;
+                return;
+            }
+            EnsureTarget(ref reflection,Math.Max(8,viewport.Width/scale),Math.Max(8,viewport.Height/scale),true);
             mirrored??=new Shader(MirrorVertex,MirrorFragment);
             Matrix mirror=Matrix.CreateScale(1,-1,1)*Matrix.CreateTranslation(0,2*plane,0)*cam.ViewProjectionMatrix;
             mirrored.GetParameter("mirror").SetValue(mirror);
@@ -58,6 +70,11 @@ public sealed partial class Scene
                 ground.TerrainRenderer.DrawTerrainChunkGeometrySubsets(mirrored,chunk,63);
                 v.Reflected++;
             }
+            lastMirrorFrame=Time.FrameIndex;
+            mirrorEye=cam.ViewPosition;
+            mirrorForward=cam.ViewDirection;
+            mirrorSections=v.Reflected;
+            previousPlane=plane;
         }
         finally
         {

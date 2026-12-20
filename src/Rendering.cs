@@ -45,6 +45,8 @@ public sealed partial class Scene
             fixed (Color* src = pixels) atlas.SetDataInternal(0, (void*)src);
         }
         render=new PrimitivesRenderer3D();
+        try {LoadArt();}
+        catch(Exception ex){art?.Dispose();art=null; Log.Warning($"Nature particle sheet unavailable: {ex.Message}");}
         flat=render.FlatBatch(0,DepthStencilState.DepthRead,blendState:BlendState.NonPremultiplied);
         soft=render.TexturedBatch(atlas,false,1,DepthStencilState.DepthRead,blendState:BlendState.NonPremultiplied);
         glow=render.TexturedBatch(atlas,false,2,DepthStencilState.DepthRead,blendState:BlendState.Additive);
@@ -131,16 +133,16 @@ public sealed partial class Scene
             if(c.Hot) continue;
             if(c.Fall==0) QueueWater(v,c);
             if(c.Fall>=2) Cascade(cam,v,c,t,visible,brightness);
-            if(c.Seed<.17f && NearTree(v,c.X,c.Z))
+            if(Particles && c.Seed<.17f && NearTree(v,c.X,c.Z))
             {
                 float s=Seed(c.X,c.Z,2)*6.28f, angle=s+MathF.Sin(.53f*t+s)*.34f;
                 float u=.5f+.31f*MathF.Sin(.68f*t+s),w=.5f+.26f*MathF.Cos(.51f*t+s);
                 var right=new Vector3(MathF.Cos(angle),0,MathF.Sin(angle));
-                Sprite(soft,Tile.Leaf,c.At(u,w,.027f),right*.105f,Vector3.Cross(right,Vector3.UnitY)*.15f,
-                    Ink(192,166,64,.92f*visible,brightness));
+                Particle(c.Seed<.052f?1:0,c.At(u,w,.027f),right*.15f,Vector3.Cross(right,Vector3.UnitY)*.18f,
+                    .94f*visible,brightness);
                 v.Floating++;
             }
-            if(v.Rain>.05f && terrain.GetTopHeight(c.X,c.Z)==c.Surface && c.Seed<v.Rain*.36f
+            if(Weather && v.Rain>.05f && terrain.GetTopHeight(c.X,c.Z)==c.Surface && c.Seed<v.Rain*.36f
                 && weather.GetPrecipitationShaftInfo(c.X,c.Z) is {Type:PrecipitationType.Rain,Intensity:>0})
             {
                 float age=Frac(t*1.7f+c.Seed*31);

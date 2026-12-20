@@ -1,12 +1,99 @@
 {
   "Name": "自然万象",
-  "Version": "0.7.0",
+  "Version": "0.8.0",
   "ApiVersion": "1.9.3.1",
   "ScVersion": "2.4.0.0",
   "PackageName": "zh667.SurvivalcraftAtmosphere",
   "Author": "zh667",
   "LoadOrder": 1040,
   "NonPersistentMod": true,
-  "Description": "河岸浪花、瀑布水雾、林间飞叶、萤火、天气和天色。纯视觉效果。",
+  "Description": "水面倒影、瀑布、风吹草木、云层、光影和天气。可在模组设置中调整画质。",
+  "Settings": [
+    {
+      "Id": "Visuals",
+      "Name": "画面与性能",
+      "Title": "自然万象",
+      "Description": "更改立即生效。显卡负担较重时可开启节能模式。",
+      "Items": [
+        {
+          "Id": "Enabled",
+          "Name": "开启自然万象",
+          "Description": "F8 可临时切换全部效果。",
+          "Type": "System.Boolean",
+          "Default": true
+        },
+        {
+          "Id": "Eco",
+          "Name": "节能模式",
+          "Description": "降低云层、草丛、阴影与倒影的绘制开销。",
+          "Type": "System.Boolean",
+          "Default": false
+        },
+        {
+          "Id": "Water",
+          "Name": "水色与瀑布",
+          "Description": "波光、岸线泡沫、瀑布和河床光纹。",
+          "Type": "System.Boolean",
+          "Default": true
+        },
+        {
+          "Id": "Mirror",
+          "Name": "水面实景倒影",
+          "Description": "反射周围地形和树木。关闭后保留天色反光。",
+          "Type": "System.Boolean",
+          "Default": true
+        },
+        {
+          "Id": "Shadows",
+          "Name": "日照投影",
+          "Description": "F9 可临时切换。",
+          "Type": "System.Boolean",
+          "Default": true
+        },
+        {
+          "Id": "Lights",
+          "Name": "动态灯光",
+          "Description": "火把、火焰、岩浆和通电彩灯。",
+          "Type": "System.Boolean",
+          "Default": true
+        },
+        {
+          "Id": "Grass",
+          "Name": "植被与风",
+          "Description": "草丛、植被配色与树冠摇摆。",
+          "Type": "System.Boolean",
+          "Default": true
+        },
+        {
+          "Id": "Clouds",
+          "Name": "天空与云层",
+          "Description": "日光散射和立体云。",
+          "Type": "System.Boolean",
+          "Default": true
+        },
+        {
+          "Id": "Weather",
+          "Name": "天气增强",
+          "Description": "暴雨、吹雪和风沙。",
+          "Type": "System.Boolean",
+          "Default": true
+        },
+        {
+          "Id": "Particles",
+          "Name": "自然粒子",
+          "Description": "叶片、花瓣、萤火与烟雾。",
+          "Type": "System.Boolean",
+          "Default": true
+        },
+        {
+          "Id": "Post",
+          "Name": "泛光与调色",
+          "Description": "按昼夜调整色彩和亮部光晕。",
+          "Type": "System.Boolean",
+          "Default": true
+        }
+      ]
+    }
+  ],
   "Dependencies": {}
 }

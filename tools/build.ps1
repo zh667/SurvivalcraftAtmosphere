@@ -30,6 +30,7 @@ foreach ($version in $Versions) {
     $base="bin/$version/Release/net10.0"
     Write-ModArchive "$root/dist/SurvivalcraftAtmosphere-$version.scmod" "$root/src/$base/SurvivalcraftAtmosphere.dll" $info
     if ($Probe) {
+        $info.Settings=@()
         $info.Name='SceneProbe'
         $info.PackageName='local.AtmosphereSceneProbe'
         $info.Description='Only for disposable test worlds'

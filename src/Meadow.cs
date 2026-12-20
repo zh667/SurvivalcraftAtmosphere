@@ -27,12 +27,12 @@ public sealed partial class Scene
         {
             if(!c.Meadow || c.Seed<.13f || !Ready(c.X,c.Z)) continue;
             var p=new Vector3(c.X+.5f,c.Floor+1,c.Z+.5f);
-            float fade=Visibility(cam,p,16);
+            float fade=Visibility(cam,p,Eco?10:16);
             if(fade<=.01f || terrain.GetCellContents(c.X,c.Floor+1,c.Z)!=0) continue;
             float light=(.13f+.87f*terrain.GetCellLight(c.X,c.Floor+1,c.Z)/15f)*(.85f+.15f*v.Light);
             float dry=Sat((terrain.GetSeasonalTemperature(c.X,c.Z)-terrain.GetSeasonalHumidity(c.X,c.Z)+3)/13f);
             var breeze=Breeze(p,t,v.Wind);
-            for(int patch=0;patch<2+(int)(3*c.Seed);patch++)
+            for(int patch=0;patch<(Eco?2:2+(int)(3*c.Seed));patch++)
             {
                 float a=Seed(c.X,c.Z,patch*2+3), b=Seed(c.X,c.Z,patch*2+4);
                 var root=p+new Vector3((a-.5f)*.89f,-.008f,(b-.5f)*.89f);

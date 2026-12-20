@@ -6,7 +6,8 @@ namespace Atmosphere;
 
 public sealed partial class Scene
 {
-    Shader skyProgram;
+    Shader skyProgram,skyCopy;
+    RenderTarget2D lowClouds;
     readonly TexturedBatch3D screen=new();
     int skies;
     void Quad(Shader shader,float depth=0)
@@ -22,6 +23,7 @@ public sealed partial class Scene
         if(!sky.DrawSkyEnabled || !sky.m_viewIsSkyVisible || SettingsManager.SkyRenderingMode==SkyRenderingMode.Disabled) return;
         skyProgram??=new Shader(SkyVertex,SkyFragment);
         skyProgram.GetParameter("inverseView").SetValue(cam.InvertedProjectionMatrix*cam.InvertedViewMatrix.OrientationMatrix);
+        skyProgram.GetParameter("stride").SetValue(Eco?2f:1f);
         skyProgram.GetParameter("eye").SetValue(cam.ViewPosition);
         skyProgram.GetParameter("sun").SetValue(SunVector());
         skyProgram.GetParameter("horizon").SetValue(new Vector3(sky.ViewFogColor));
@@ -29,7 +31,32 @@ public sealed partial class Scene
             SettingsManager.SkyRenderingMode==SkyRenderingMode.NoClouds?0:1));
         Display.BlendState=BlendState.NonPremultiplied;
         Display.DepthStencilState=DepthStencilState.DepthRead;
-        Quad(skyProgram,1);
+        if(!Eco) Quad(skyProgram,1);
+        else
+        {
+            var target=Display.RenderTarget;
+            var viewport=Display.Viewport;
+            var scissor=Display.ScissorRectangle;
+            EnsureTarget(ref lowClouds,Math.Max(1,viewport.Width/2),Math.Max(1,viewport.Height/2),false);
+            skyCopy??=new Shader(ScreenVertex,FrameHeader+"\nvoid main(){gl_FragColor=texture2D(picture,uv);}");
+            try
+            {
+                Display.RenderTarget=lowClouds;
+                Display.DepthStencilState=DepthStencilState.None;
+                Display.BlendState=BlendState.Opaque;
+                Quad(skyProgram,1);
+            }
+            finally
+            {
+                Display.RenderTarget=target;
+                Display.Viewport=viewport;
+                Display.ScissorRectangle=scissor;
+            }
+            Display.DepthStencilState=DepthStencilState.DepthRead;
+            Display.BlendState=BlendState.NonPremultiplied;
+            SampleFrame(skyCopy,lowClouds);
+            Quad(skyCopy,1);
+        }
         skies++;
     }
 
@@ -88,6 +115,7 @@ public sealed partial class Scene
         varying vec3 ray;
         uniform vec3 sun,eye,horizon;
         uniform vec4 climate;
+        uniform float stride;
         float seed(vec2 k){
             vec3 q=fract(k.xyx*vec3(.1031,.11369,.13787));
             q+=dot(q,q.yzx+19.19);
@@ -127,13 +155,14 @@ public sealed partial class Scene
                 float transmission=1.;
                 vec3 cloud=vec3(0.);
                 for(int j=0;j<10;j++){
-                    float h=149.15+float(j)*1.8+1.5*seed(gl_FragCoord.xy);
+                    if(float(j)*stride>=10.) break;
+                    float h=149.15+(float(j)*1.8+1.5*seed(gl_FragCoord.xy))*stride;
                     if(h<=eye.y) continue;
                     vec3 p=start+d*((h-eye.y)/y);
                     float cloudMass=density(p);
                     if(cloudMass>.01){
                         float lit=1.-density(p+sun*6.3);
-                        float opacity=1.-exp(-.77*cloudMass/max(.35,y));
+                        float opacity=1.-exp(-.77*stride*cloudMass/max(.35,y));
                         vec3 base=mix(vec3(.39,.49,.64),vec3(1.,.99,.93),.52*lit+.32*(h-149.)/18.+.16*cell(p.xz*.27));
                         base=mix(base,vec3(1.,.58,.34),dusk*(.25+.5*lit)*align);
                         base*=mix(.10,1.,light)*(1.-rain*.5);

@@ -113,6 +113,33 @@ public sealed class Probe : ModLoader
             string.Join(" ",Enumerable.Range(-5,4).Select(j=> {int cell=ground.Terrain.GetCellValue(x,y+i,z+j);return Terrain.ExtractContents(cell)+"/"+Terrain.ExtractData(cell);})));
         Note("Fire="+ground.Terrain.GetCellContents(x+4,y+1,z+5));
         Check("day");
+        if(ModSettingsManager.FindItem(Scene.Package,"Visuals","Water")==null) throw new Exception("No settings page");
+        int previousSync=Window.PresentationInterval;
+        Window.PresentationInterval=0;
+        var samples=new double[360];
+        bool ecoShot=false;
+        Note($"benchmark {Engine.Graphics.Display.Viewport.Width}x{Engine.Graphics.Display.Viewport.Height} interval={Window.PresentationInterval}");
+        foreach(string mode in new[]{"off","full","eco","full","eco","off","eco","off","full"})
+        {
+            ModSettingsManager.Set([Scene.Package,"Visuals","Enabled"],mode!="off");
+            ModSettingsManager.Set([Scene.Package,"Visuals","Eco"],mode=="eco");
+            if(scene.Eco!=(mode=="eco") || scene.Enabled!=(mode!="off")) throw new Exception("Setting events failed");
+            for(int j=0;j<120;j++) yield return 0;
+            for(int j=0;j<samples.Length;j++)
+            {
+                double start=Time.RealTime;
+                yield return 0;
+                samples[j]=1000*(Time.RealTime-start);
+            }
+            if(scene.Error!=null) throw new Exception(scene.Error);
+            if(scene.Eco && !ecoShot){Check("economy");ecoShot=true;}
+            Array.Sort(samples);
+            Note(FormattableString.Invariant($"timing {mode} medianMs={samples[180]:F2} p95Ms={samples[341]:F2}"));
+        }
+        Window.PresentationInterval=previousSync;
+        ModSettingsManager.Set([Scene.Package,"Visuals","Enabled"],true);
+        ModSettingsManager.Set([Scene.Package,"Visuals","Eco"],false);
+        for(int j=0;j<26;j++) yield return 0;
         scene.Enabled=false;
         for(int j=0;j<4;j++) yield return 0;
         Check("without");
@@ -239,6 +266,22 @@ public sealed class Probe : ModLoader
         for(int j=0;j<115;j++) yield return 0;
         Check("underwater");
         if(scene.Error!=null) throw new Exception(scene.Error);
+        ScreensManager.SwitchScreen("ModSettings");
+        for(int j=0;j<120 && ScreensManager.CurrentScreen is not ModSettingsScreen;j++) yield return 0;
+        double transition=Time.RealTime+.7;
+        while(Time.RealTime<transition) yield return 0;
+        var menu=ScreensManager.CurrentScreen as ModSettingsScreen ?? throw new Exception("Settings failed to open");
+        // Drive the same subpage stack as the game's navigation button without moving the pointer.
+        const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+        var pages=(Stack<(string,string[],string)>)typeof(ModSettingsScreen).GetField("m_pageStack",flags).GetValue(menu);
+        pages.Push((Scene.Package,new[]{"Visuals"},"自然万象"));
+        typeof(ModSettingsScreen).GetMethod("NavigateCurrent",flags).Invoke(menu,null);
+        double ready=Time.RealTime+.55;
+        while(Time.RealTime<ready) yield return 0;
+        var widgets=(System.Collections.ICollection)typeof(ModSettingsScreen).GetField("m_itemWidgets",flags).GetValue(menu);
+        if(widgets.Count!=11) throw new Exception("Expected 11 settings, got "+widgets.Count);
+        ScreenCaptureManager.Capture(1152,648,"settings.png");
+        Note("settings verified");
         GameManager.DisposeProject();
         if(AtmosphereMod.Current!=null) throw new Exception("world lifecycle leak");
     }

@@ -25,28 +25,27 @@ public sealed partial class Scene
             float wobble=MathF.Sin(time+phase);
             float wind=MathF.Sin(.52f*time+phase);
             var flow=Breeze(p,time,v.Wind);
-            if(c.Fire>0 && v.Embers<64 && BlockAt(c.X,c.Fire,c.Z) is FireBlock)
+            if(Particles && c.Fire>0 && v.Embers<64 && BlockAt(c.X,c.Fire,c.Z) is FireBlock)
             {
                 for(int j=0;j<4;j++)
                 {
                     float age=Frac(.63f*time+j*.25f+seed);
                     var pos=new Vector3(p.X+wobble*.18f+age*.42f,c.Fire+.38f+age*2.1f,p.Z+MathF.Cos(j+time)*.21f);
                     float size=.1f+.43f*age;
-                    Sprite(soft,Tile.Smoke,pos,right*size,up*size,Ink(117,96,87,(1-age)*.41f*strength));
+                    Particle(3,pos,right*size,up*size,(1-age)*.53f*strength,.54f+.19f*light);
                     Sprite(glow,Tile.Foam,pos+right*(j*.12f-.18f),right*.035f,up*.065f,Ink(255,135,26,(1-age)*strength));
                     v.Embers++;
                 }
             }
-            if(c.Canopy>h+1 && seed<.43f && v.Leaves<76)
+            if(Particles && c.Canopy>h+1 && seed<.43f && v.Leaves<76)
             {
                 float age=Frac(time*(.14f+seed*.14f)+phase);
                 float theta=phase+time*2.4f;
                 var pos=p+new Vector3(.44f*wobble,(c.Canopy-p.Y)*(1-age),.45f*wind)+flow*age;
                 var axis=right*MathF.Cos(theta)+up*MathF.Sin(theta);
                 var cross=up*MathF.Cos(theta)-right*MathF.Sin(theta);
-                var color=seed<.11f?Ink(219,148,54,1):Ink(144,184,64,1);
                 float alpha=Sat(MathF.Min(age,1-age)*9)*strength;
-                Sprite(soft,Tile.Leaf,pos,axis*(.115f*wind),cross*.153f,Ink(color.R,color.G,color.B,alpha,light));
+                Particle(seed<.11f?1:0,pos,axis*(.18f*wind),cross*.207f,alpha,light);
                 v.Leaves++;
             }
             if(v.Exposure>.05f && v.Haze>.025f && seed<.097f && v.Fog<65)
@@ -58,7 +57,7 @@ public sealed partial class Scene
                     Ink(181,209,223,a,MathF.Min(1,.3f+light*.68f+flash)));
                 v.Fog++;
             }
-            if(firefly>.04f && v.Exposure>.05f && seed>.904f && v.Fireflies<54)
+            if(Particles && firefly>.04f && v.Exposure>.05f && seed>.904f && v.Fireflies<54)
             {
                 var pos=p+new Vector3(wind*.55f,1.1f+.47f*wobble,.44f*MathF.Sin(phase+time*.73f));
                 float twinkle=Sat(.52f+.61f*MathF.Sin(phase+time*2.16f));
@@ -67,14 +66,15 @@ public sealed partial class Scene
                 Sprite(glow,Tile.Foam,pos,right*.046f,up*.046f,Ink(241,255,136,alpha));
                 v.Fireflies++;
             }
-            if((c.Flower || seed>.76f && seed<.83f) && v.Dust<52)
+            if(Particles && (c.Flower || seed>.76f && seed<.83f) && v.Dust<52)
             {
                 var pos=p+new Vector3(wind*.49f,.22f+Frac(time*.18f+phase)*1.63f,.3f*wobble);
+                if(c.Flower) Particle(2,pos+flow*.27f,right*(.12f*wind),up*.13f,strength*.89f,light);
                 float size=c.Flower?.045f:.026f;
                 Sprite(soft,Tile.Foam,pos,right*size,up*size,Ink(246,221,159,strength*(.34f+.26f*wind),light));
                 v.Dust++;
             }
-            if(v.Exposure<=.05f || v.Rain<.025f || v.RainBits>=145 || seed>v.Rain*.46f) continue;
+            if(!Weather || v.Exposure<=.05f || v.Rain<.025f || v.RainBits>=145 || seed>v.Rain*.46f) continue;
             var shaft=weather.GetPrecipitationShaftInfo(c.X,c.Z);
             float f=Frac(time*(.72f+seed)+phase);
             float aRain=strength*v.Rain*v.Exposure;

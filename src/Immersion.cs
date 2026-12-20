@@ -40,7 +40,7 @@ public sealed partial class Scene
             }
             var mote=top-Vector3.UnitY*(Frac(c.Seed*31-time*.092f)*Math.Min(6,c.Depth));
             Sprite(soft,Tile.Foam,mote,cam.ViewRight*.017f,cam.ViewUp*.017f,Ink(161,249,242,.63f*fade*v.Light));
-            if(v.Submerged>64) break;
+            if(v.Submerged>=64) break;
         }
     }
 
